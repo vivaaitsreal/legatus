@@ -82,6 +82,6 @@ jobs:
         timeout-minutes: 6
       - name: Fichiers Mac dans le brouillon
         if: always()
-        run: gh release upload "$BROUILLON" --clobber $(ls codesign.txt mac-update.txt mac-update.png mac-apres-maj.png dist/*.dmg dist/*.zip dist/*.blockmap dist/latest-mac.yml 2> /dev/null)
+        run: gh release upload "$BROUILLON" --clobber $(ls codesign.txt mac-update.txt mac-demande.png mac-update.png mac-apres-maj.png dist/*.dmg dist/*.zip dist/*.blockmap dist/latest-mac.yml 2> /dev/null)
         env:
           GH_TOKEN: ${{ github.token }}
