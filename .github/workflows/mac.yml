@@ -1,0 +1,87 @@
+# Fabrique et essaie l'application Mac de Legatus. Lancé à la main par le propriétaire du dépôt.
+# Le code est lu dans un brouillon de ce dépôt, visible du propriétaire seul ; les fichiers fabriqués y sont déposés.
+# Ce journal est public : le détail des tests va dans le brouillon, seuls les totaux s'affichent ici.
+name: Mac
+on:
+  workflow_dispatch:
+    inputs:
+      brouillon:
+        description: Étiquette du brouillon qui contient source.tar.gz
+        required: true
+      tests:
+        description: Fichiers de test à lancer
+        default: test/*.test.js
+permissions:
+  contents: write # lire le brouillon et y déposer les fichiers
+defaults:
+  run:
+    shell: bash
+env:
+  GH_REPO: ${{ github.repository }}
+  BROUILLON: ${{ inputs.brouillon }}
+jobs:
+  tests:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - name: Code
+        run: gh release download "$BROUILLON" -p source.tar.gz -O - | tar xz
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Edge (les tests l'utilisent ; Chrome est déjà sur la machine)
+        run: brew install --cask microsoft-edge || true
+      - name: Tests
+        run: |
+          code=0
+          node --test "$TESTS" > tests-mac.txt 2>&1 || code=$?
+          grep -E '^ℹ (tests|pass|fail|cancelled|skipped) ' tests-mac.txt || true
+          exit $code
+        env:
+          TESTS: ${{ inputs.tests }}
+      - name: Démarrage de Legatus et capture
+        run: node tools/mac-smoke.js > /dev/null 2>&1
+        continue-on-error: true
+      - name: Résultats dans le brouillon
+        if: always()
+        run: gh release upload "$BROUILLON" --clobber $(ls tests-mac.txt mac-smoke.txt mac-smoke.png 2> /dev/null)
+        env:
+          GH_TOKEN: ${{ github.token }}
+  # Mac à part : le trousseau doit être vierge (Legatus lancé depuis le code y laisse une entrée au nom d'une autre signature).
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - name: Code
+        run: gh release download "$BROUILLON" -p source.tar.gz -O - | tar xz
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Application Mac
+        run: npx electron-builder --mac dmg zip --arm64 --x64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Signature
+        run: for a in dist/mac*/Legatus.app; do codesign --verify --deep --strict --verbose=2 "$a" 2>&1 | tee -a codesign.txt; done
+      - name: Version 2.0.0 pour l'essai de mise à jour (même code, téléchargement local)
+        run: |
+          cp updater-mac.js updater-mac.txt
+          sed -i '' "s#^const BASE = .*#const BASE = 'http://127.0.0.1:8765';#" updater-mac.js
+          npx electron-builder --mac dir --arm64 --publish never -c.extraMetadata.version=2.0.0 -c.directories.output=dist-old
+          mv updater-mac.txt updater-mac.js
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Mise à jour automatique (clics réels, remplacement de l'appli, redémarrage)
+        run: node tools/mac-update-test.js 2>&1 | tee mac-update.txt
+        timeout-minutes: 6
+      - name: Fichiers Mac dans le brouillon
+        if: always()
+        run: gh release upload "$BROUILLON" --clobber $(ls codesign.txt mac-update.txt mac-update.png mac-apres-maj.png dist/*.dmg dist/*.zip dist/*.blockmap dist/latest-mac.yml 2> /dev/null)
+        env:
+          GH_TOKEN: ${{ github.token }}
