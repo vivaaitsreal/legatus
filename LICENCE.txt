@@ -15,7 +15,7 @@ La licence est personnelle, non cessible et liée à un seul ordinateur, sauf me
 Il est interdit de revendre, prêter, partager ou publier le logiciel ou une clé de licence, de contourner la protection de la licence, de décompiler ou modifier le logiciel, et de l'utiliser pour gêner d'autres joueurs ou le fonctionnement du jeu.
 
 5. DONNÉES
-Tes identifiants de jeu restent sur ton ordinateur, chiffrés par Windows. Le logiciel ne les envoie à personne d'autre qu'au serveur du jeu. Les alertes Discord ou Telegram ne partent que si tu les configures toi-même.
+Tes identifiants de jeu restent sur ton ordinateur, chiffrés par Windows ou macOS. Le logiciel ne les envoie à personne d'autre qu'au serveur du jeu. Les alertes Discord ou Telegram ne partent que si tu les configures toi-même.
 
 6. ABSENCE DE GARANTIE
 Le logiciel est fourni « tel quel ». Les mises à jour du jeu peuvent empêcher certaines fonctions de marcher, temporairement ou définitivement. L'éditeur n'est pas responsable des pertes subies dans le jeu (ressources, troupes, villages, compte) ni des dommages indirects.
